@@ -4062,6 +4062,31 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
   }, 2000);
 })();
 
+// ---------- Correções de gestos (modo admin) -> aba "Gestos" da planilha de calibração ----------
+// Ao baixar o PDF com o painel "Revisar gestos" visível, manda a decisão de cada gesto (manter / remover / novo nome).
+// Cada linha vira um exemplo rotulado: serve para calibrar as regras de detecção.
+(function () {
+  var COLETA_URL = 'https://script.google.com/macros/s/AKfycbzM_Mdi6-uadLQ-2qP6-enCF5ASUr_G2HRFZQiwcaorSTCAbyut1XhgnpAw5dh76dif/exec', COLETA_TOKEN = 'ensaio-9f3k2a7x';
+  var btn = document.getElementById('downloadWordBtn'), adm = document.getElementById('wAdmin'), lastSent = '';
+  if (!btn || !adm) return;
+  btn.addEventListener('click', function () {
+    try {
+      if (adm.hidden || !COLETA_URL) return;
+      var o = (window.pilotReportData || {}).olhar, lista = typeof pilotGestosListaBruta === 'function' ? pilotGestosListaBruta(o) : [];
+      if (!lista.length) return;
+      var ov = window.pilotGestosOverride || {}, ROT = window.PILOT_GESTO_ROTULOS || {};
+      var rows = lista.map(function (g) {
+        var v = ov[pilotGestoKey(g)] || '';
+        return { chave: g.chave, detectado: g.nome, tempo: g.trechos.replace(/^em /, ''), decisao: v === 'remover' ? 'remover (falso alarme)' : (v ? 'trocar por: ' + (ROT[v] || v) : 'manter (correto)') };
+      });
+      var video = ((document.getElementById('audioFile') || {}).files || [])[0], nome = (document.getElementById('userName') || {}).value || '';
+      var payload = { token: COLETA_TOKEN, tipo: 'gestos', consentimento: true, quando: new Date().toISOString(), nome: (nome || '').trim(), video: video ? video.name : '', gestos: rows };
+      var sig = JSON.stringify([payload.nome, payload.video, rows]); if (sig === lastSent) return; lastSent = sig;
+      fetch(COLETA_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) }).catch(function () {});
+    } catch (e) {}
+  });
+})();
+
 // ---------- Miniaturas dos gestos detectados (quadros do próprio vídeo, só no aparelho) ----------
 (function () {
   var busy = false, lastSig = '';
