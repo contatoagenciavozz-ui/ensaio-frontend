@@ -602,6 +602,7 @@ section.acc.open .acc-body { max-height:none; overflow:visible; visibility:visib
       <input type="file" id="wLogo" accept="image/*" style="max-width:100%">
       <p class="section-note" id="wLogoSt" style="margin:4px 0 0">No layout CONASS a logo já vem pronta. Para outro cliente, escolha o layout Fala Musicalizada e envie a logo dele aqui. Fica salva neste aparelho até você remover.</p>
       <button type="button" id="wLogoRm" class="frame-btn" style="margin-top:6px;display:none">Remover logo</button>
+      <div id="wRevisao" style="margin-top:14px"><label style="display:block;font-weight:600">Revisar gestos detectados</label><p class="section-note" id="wRevVazio" style="margin:4px 0 0">Nenhum gesto detectado nesta análise.</p><div id="wRevLista"></div><p class="section-note" style="margin:4px 0 0">Corrija ou remova antes de baixar o PDF. Texto, tabela, imagens e semáforo seguem a sua escolha.</p></div>
       </div>
       <p class="status-line" id="wordStatus"></p>
     </div>
@@ -2410,19 +2411,34 @@ function generateParecer(d) {
 // Fonte única das regras de verde / amarelo / vermelho (referências de trabalho, ainda não calibradas).
 // ---------- Gestos específicos (OK, indicador, pirâmide, dedo do meio, mão na cintura, piscada) ----------
 function pilotFmtT(t) { t = Math.max(0, Math.round(t)); var m = Math.floor(t / 60), s2 = t % 60; return m + ':' + (s2 < 10 ? '0' : '') + s2; }
-function pilotGestosLista(o) {
+// Revisão manual (modo admin): chave "gesto@segundo" -> 'remover' ou um rótulo corrigido.
+window.pilotGestosOverride = window.pilotGestosOverride || {};
+var PILOT_GESTO_ROTULOS = { bolsos: 'Possível mão nos bolsos', tras: 'Possível mãos para trás', contido: 'Possível gesto muito contido', triangulo: 'Possível mão em triângulo', cintura: 'Possível mão na cintura' };
+function pilotGestoKey(g) { return g.chave + '@' + Math.round(g.eps[0].inicio_s); }
+function pilotGestosListaBruta(o) {
   var g = o && o.gestos_especificos && o.gestos_especificos.gestos; if (!g) return [];
-  var ORDEM = ['dedo_do_meio', 'piramide', 'ok', 'indicador_levantado', 'apontando', 'mao_na_cintura', 'piscada'], out = [];
+  // piscada de um olho só fica de fora: deu falso alarme em todos os testes
+  var ORDEM = ['dedo_do_meio', 'piramide', 'ok', 'indicador_levantado', 'apontando', 'mao_na_cintura'], out = [];
   ORDEM.forEach(function (k) {
     var x = g[k]; if (!x || !x.total_episodios) return;
-    // um só momento por gesto: o melhor que o servidor indicou (ou o trecho mais longo)
     var best = x.melhor_momento;
     if (!best) (x.episodios || []).forEach(function (e) { if (!best || (e.fim_s - e.inicio_s) > (best.fim_s - best.inicio_s)) best = e; });
     if (!best) return;
-    var eps = [{ inicio_s: best.inicio_s, fim_s: best.fim_s }];
-    var trechos = 'em ' + pilotFmtT((best.inicio_s + best.fim_s) / 2);
-    var nome = k === 'dedo_do_meio' ? 'Possível gesto considerado obsceno (dedo do meio levantado)' : (k === 'ok' ? 'Possível gesto considerado obsceno (conhecido como “OK”)' : (k === 'piramide' ? 'Possível gesto considerado obsceno (pirâmide de mãos, pontas dos dedos juntas)' : 'Possível ' + x.descricao));
+    var pk = (typeof best.pico_s === 'number') ? best.pico_s : (best.inicio_s + best.fim_s) / 2;   // quadro mais nítido, se o servidor indicou
+    var eps = [{ inicio_s: pk, fim_s: pk }];
+    var trechos = 'em ' + pilotFmtT(pk);
+    var nome = k === 'dedo_do_meio' ? 'Possível gesto considerado obsceno (dedo do meio levantado)' : (k === 'ok' ? 'Possível gesto considerado obsceno (conhecido como “OK”)' : (k === 'piramide' ? 'Possível gesto considerado obsceno (pirâmide de mãos, pontas dos dedos juntas)' : (k === 'mao_na_cintura' ? 'Possível mão na cintura ou nos bolsos' : 'Possível ' + x.descricao)));
     out.push({ chave: k, eps: eps.slice(0, 3), nome: nome, ofensivo: k === 'dedo_do_meio' || k === 'ok' || k === 'piramide', vezes: eps.length, pct: x.pct_dos_quadros, trechos: trechos });
+  });
+  return out;
+}
+function pilotGestosLista(o) {
+  var ov = window.pilotGestosOverride || {}, out = [];
+  pilotGestosListaBruta(o).forEach(function (g) {
+    var v = ov[pilotGestoKey(g)];
+    if (v === 'remover') return;
+    if (v && PILOT_GESTO_ROTULOS[v]) { g.nome = PILOT_GESTO_ROTULOS[v]; g.ofensivo = false; }
+    out.push(g);
   });
   return out;
 }
@@ -3282,7 +3298,7 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
         if (FALA_T.hasOwnProperty(title)) { var tt = FALA_T[title]; if (tt === null) return; var isEv = title === 'Avaliação automática'; title = tt; if (isEv) { falaHead(title); sub('Avaliação automática'); return; } }
         falaHead(title); return;
       }
-      ensure(90);
+      ensure(120);
       y += 12;
       if (ITER.kind === 'ora') {
         var k = sane(kicker).toUpperCase(), kw = tw(k, true, false, 12) + 18;
@@ -3298,11 +3314,11 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
       y += drawLines(ls, ML, y, 20, 24, PC.navy) + 8;
     }
     function falaHead(title) {
-      ensure(60); y += 14; secN++; var nn = (secN < 10 ? '0' : '') + secN + '  ';
+      ensure(120); y += 14; secN++; var nn = (secN < 10 ? '0' : '') + secN + '  ';
       text(nn, ML, y + 13, 11, PC.goldT, true); text(sane(title), ML + tw(nn, true, false, 11), y + 14, 13.5, PC.navy, true);
       y += 22; line(ML, ML + CW, y, PC.gold, 1.2); y += 10;
     }
-    function sub(title) { ensure(48); y += 8; text(sane(title), ML, y + 11, 11.5, PC.navy, true); y += 20; }
+    function sub(title) { ensure(80); y += 8; text(sane(title), ML, y + 11, 11.5, PC.navy, true); y += 20; }
     function para(segs, o) {
       o = o || {}; var size = o.size || 10, lh = o.lh || size * 1.5;
       var ls = wrap(segs, o.w || CW, size); ensure(Math.min(ls.length, 3) * lh);
@@ -3346,7 +3362,7 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
         return wrap(segs, cols[ci] - 12, size);
       }
       if (heads) {
-        ensure(40); var x0 = ML;
+        ensure(80); var x0 = ML;
         heads.forEach(function (h, i) { text(sane(h).toUpperCase(), x0 + 6, y + 8, 7.4, PC.goldT, true, false, 1.2); x0 += cols[i]; });
         y += 14; line(ML, ML + CW, y, PC.navy, 1);
       }
@@ -4054,7 +4070,7 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
   document.head.appendChild(st);
 
   function fmt(t) { return pilotFmtT(t); }
-  function signature(o) { return pilotGestosLista(o).map(function (g) { return g.chave + ':' + g.eps.map(function (e) { return e.inicio_s + '-' + e.fim_s; }).join(','); }).join('|'); }
+  function signature(o) { return pilotGestosListaBruta(o).map(function (g) { return g.chave + ':' + g.eps.map(function (e) { return e.inicio_s + '-' + e.fim_s; }).join(','); }).join('|'); }
 
   function capture(lista, src) {
     return new Promise(function (resolve) {
@@ -4125,10 +4141,34 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
       var fv = document.getElementById('frameVideo'), src = fv && (fv.currentSrc || fv.src);
       if (!src || window.pilotAudioOnly) { lastSig = sig; window.pilotGestosReady = true; return; }
       busy = true; lastSig = sig; window.pilotGestosReady = false;
-      capture(pilotGestosLista(o), src).then(function (out) { window.pilotGestosImgs = out; busy = false; window.pilotGestosReady = true; inject(); }).catch(function () { busy = false; window.pilotGestosReady = true; });
+      capture(pilotGestosListaBruta(o), src).then(function (out) { window.pilotGestosImgs = out; busy = false; window.pilotGestosReady = true; inject(); }).catch(function () { busy = false; window.pilotGestosReady = true; });
     } else if (!busy) inject();
   }
   setInterval(tick, 1500);
+})();
+
+// ---------- Revisar gestos (só no modo admin: ?admin=1) ----------
+(function () {
+  var last = '';
+  function render() {
+    var box = document.getElementById('wRevisao'); if (!box) return;
+    var o = (window.pilotReportData || {}).olhar, lista = pilotGestosListaBruta(o);
+    var sig = lista.map(pilotGestoKey).join('|'); if (sig === last) return; last = sig;
+    var list = document.getElementById('wRevLista'); list.innerHTML = '';
+    document.getElementById('wRevVazio').hidden = !!lista.length;
+    lista.forEach(function (g) {
+      var key = pilotGestoKey(g), row = document.createElement('div'); row.style.margin = '8px 0';
+      var lb = document.createElement('div'); lb.style.fontSize = '13px'; lb.textContent = g.nome + ' ' + g.trechos; row.appendChild(lb);
+      var sel = document.createElement('select'); sel.style.cssText = 'max-width:100%;padding:6px;border-radius:8px';
+      [['', 'Manter como detectado'], ['remover', 'Remover do relatório'], ['bolsos', 'Mãos nos bolsos'], ['tras', 'Mãos para trás'], ['contido', 'Gesto muito contido'], ['triangulo', 'Mão em triângulo'], ['cintura', 'Mão na cintura']].forEach(function (op) {
+        var e = document.createElement('option'); e.value = op[0]; e.textContent = op[1]; sel.appendChild(e);
+      });
+      sel.value = window.pilotGestosOverride[key] || '';
+      sel.addEventListener('change', function () { if (sel.value) window.pilotGestosOverride[key] = sel.value; else delete window.pilotGestosOverride[key]; });
+      row.appendChild(sel); list.appendChild(row);
+    });
+  }
+  setInterval(render, 1500);
 })();
 
 // ---------- Aviso de duração: o ideal é até 1 minuto (não bloqueia, só avisa) ----------
