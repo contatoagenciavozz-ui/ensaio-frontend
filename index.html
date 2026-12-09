@@ -3152,7 +3152,7 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
       pal: { navy: '2F7A5F', gold: 'C98F4C', goldT: '9A6A2E', tint: 'EAF4EF', beige: 'F8EEDF', ink: '2B2B2B', rule: 'D5E0DA', gray: '6B7780', cardDark: '2F7A5F', bg: '', ok: '2F6B3F', warn: 'A5761F', bad: 'B03A2E' } },
     fala: { kind: 'fala', titulo: 'Relatório Individual', sub: 'Acompanhamento em Comunicação e Oratória', rodape: 'FALA MUSICALIZADA', prefixoArquivo: 'Relatorio_FalaMusicalizada',
       pal: { navy: '0E5E7E', gold: '4FC3F0', goldT: '1B8FB8', tint: 'EAF7FD', beige: 'EAF7FD', ink: '2B2B2B', rule: 'D3DEE4', gray: '6B7780', cardDark: '0E5E7E', bg: '', ok: '2F6B3F', warn: 'A5761F', bad: 'B03A2E' } },
-    iterfm: { kind: 'fala', capaGrad: true, titulo: 'Relatório Individual', sub: 'Acompanhamento em Comunicação e Oratória', rodape: 'FALA MUSICALIZADA  |  Instituto Iter', prefixoArquivo: 'Relatorio_FalaMusicalizada_Iter',
+    iterfm: { kind: 'fala', capaGrad: true, titulo: 'Relatório Individual', sub: 'Acompanhamento em Comunicação e Oratória', rodape: 'INSTITUTO ITER', prefixoArquivo: 'Relatorio_Iter',
       pal: { navy: '5B3E9E', gold: 'F9A826', goldT: 'B7791F', tint: 'EEEBF8', beige: 'EEEBF8', ink: '2A2160', rule: 'D5CFEC', gray: '5E5A78', cardDark: '5B3E9E', bg: '', ok: '1F9D6B', warn: 'B7791F', bad: 'C2410C' } },
     oratoria: { kind: 'ora', titulo: 'A Arte e a Ciência da Oratória', turma: 'Turma 15', kicker: 'Relatório individual', professor: 'Com o Prof. Dr. André Mendonça',
       instituto: 'Instituto Iter', local: 'Curso presencial  |  São Paulo (SP)', escola: 'Instituto Iter', area: 'A Arte e a Ciência da Oratória  |  Turma 15',
@@ -3406,7 +3406,7 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
     function logoCard(x, top, w, h) { if (!cl) return; rect(x, top, w, h, 'FFFFFF'); var sc = Math.min((w - 12) / cl.w, (h - 12) / cl.h), iw = cl.w * sc, ih = cl.h * sc; drawImg(addImg(cl.bytes, cl.w, cl.h), x + (w - iw) / 2, top + (h - ih) / 2, iw, ih); }
     if (ITER.kind === 'fala' && ITER.capaGrad) {
       drawImg(addImg(coverIterFmJpeg(), 1240, 1748), 0, 0, PW, PH);
-      text('FALA MUSICALIZADA', ML, 300, 11, PC.gold, true, false, 1.2);
+      text('INSTITUTO ITER', ML, 300, 11, PC.gold, true, false, 1.2);
       text('Relatório', ML, 352, 38, 'FFFFFF', true); text('Individual', ML, 396, 38, 'FFFFFF', true);
       text(sane(ITER.sub), ML, 430, 13, 'E4E1F6');
       var nmI = sane(nome || ''), nwI = Math.min(CW, Math.max(190, tw(nmI, true, false, 14) + 34));
@@ -3562,8 +3562,13 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
     ensure(96); y += 18; line(ML, ML + CW, y, PC.rule, 0.9); y += 18;
     if (ITER.kind === 'fala') {
       ensure(80); rect(ML, y - 6, CW, 66, PC.navy);
+      if (ITER.capaGrad) {
+        text('INSTITUTO ', ML + 16, y + 26, 13, 'FFFFFF'); text('ITER', ML + 16 + tw('INSTITUTO ', false, false, 13), y + 26, 13, PC.gold, true); text(sane(mesAno), ML + 16, y + 44, 9.5, 'FFFFFF');
+        text('iter', ML + CW - 16 - tw('iter', true, false, 24), y + 36, 24, 'FFFFFF', true);
+      } else {
       text('FALA ', ML + 16, y + 26, 13, 'FFFFFF'); text('MUSICALIZADA', ML + 16 + tw('FALA ', false, false, 13), y + 26, 13, PC.gold, true); text(sane(mesAno), ML + 16, y + 44, 9.5, 'FFFFFF');
       logoCard(ML + CW - 126, y + 4, 110, 50);
+      }
     } else if (ITER.kind === 'ora') {
       ensure(80); rect(ML, y - 6, CW, 70, PC.cardDark);
       var lo = addImg(logoBlocoJpeg(PC.cardDark).bytes, 360, 230);
@@ -4354,6 +4359,119 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
       c.el.textContent = has ? 'pronto' : (window.pilotAutoPending ? 'analisando…' : 'aguardando');
     });
   }, 1000);
+})();
+// ---------- Modo lote: vários vídeos de uma vez (abra o site com ?lote=1 no fim do endereço) ----------
+(function () {
+  if (!/[?&]lote=1(&|$)/.test(location.search)) return;
+  var root = document.createElement('div'); root.id = 'loteRoot';
+  root.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#f6f4fb;color:#2a2160;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:20px max(16px,env(safe-area-inset-left,0px))';
+  root.innerHTML =
+    '<div style="max-width:860px;margin:0 auto">' +
+    '<h1 style="margin:0 0 4px;font-size:24px">Modo lote</h1>' +
+    '<p style="margin:0 0 14px;color:#5e5a78">Escolha vários vídeos de uma vez. O site analisa um por um e cada relatório em PDF vai sozinho para a pasta “Ensaio – Relatórios” do seu Drive. <b>Deixe esta aba aberta e o aparelho ligado até terminar</b> (de preferência no computador). Cada vídeo leva uns 1 a 4 minutos.</p>' +
+    '<div style="background:#fff;border-radius:14px;padding:16px;margin-bottom:12px">' +
+    '<label style="font-weight:700;display:block;margin-bottom:6px">Layout dos relatórios</label>' +
+    '<select id="loteLayout" style="padding:10px;border-radius:10px;border:1px solid #d5cfec;font:inherit;max-width:100%"><option value="iterfm">Instituto Iter (só Iter)</option><option value="fala">Fala Musicalizada</option></select>' +
+    '<label style="font-weight:700;display:block;margin:14px 0 6px">Vídeos</label>' +
+    '<input id="loteFiles" type="file" accept="video/*,audio/*" multiple style="max-width:100%">' +
+    '<p style="margin:8px 0 0;color:#5e5a78;font-size:13px">O nome da pessoa vem do nome do arquivo (por exemplo, “Rodolfo Buschiero.mp4”). Você pode corrigir o nome na lista antes de começar.</p>' +
+    '</div>' +
+    '<div id="loteLista" style="background:#fff;border-radius:14px;padding:8px 12px;margin-bottom:12px;display:none"></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">' +
+    '<button id="loteIr" disabled style="border:0;border-radius:12px;padding:14px 22px;font:inherit;font-weight:700;background:#f9a826;color:#2a2160">Começar</button>' +
+    '<button id="loteParar" disabled style="border:0;border-radius:12px;padding:14px 22px;font:inherit;font-weight:700;background:#e4e1f6;color:#2a2160">Parar</button>' +
+    '<button id="loteRetry" style="display:none;border:0;border-radius:12px;padding:14px 22px;font:inherit;font-weight:700;background:#e4e1f6;color:#2a2160">Tentar de novo os que falharam</button>' +
+    '<a href="' + location.pathname + '" style="align-self:center;color:#5b3e9e;font-weight:600">Voltar ao site normal</a></div>' +
+    '<p id="loteResumo" style="font-weight:700;margin:6px 0"></p>' +
+    '</div>';
+  document.body.appendChild(root);
+  var $ = function (id) { return document.getElementById(id); };
+  var items = [], running = false, stopFlag = false, wake = null;
+  var PER_VIDEO_MS = 20 * 60 * 1000;
+
+  function nomeDoArquivo(n) {
+    var b = n.replace(/\.[^.]+$/, '').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (b === b.toLowerCase()) b = b.replace(/\b([a-zà-ú])/g, function (m) { return m.toUpperCase(); });
+    return b;
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function cor(s) { return s === 'ok' ? '#1f9d6b' : (s === 'erro' ? '#c2410c' : (s === 'rodando' ? '#5b3e9e' : '#5e5a78')); }
+  function render() {
+    var box = $('loteLista'); box.style.display = items.length ? '' : 'none';
+    var h = '';
+    items.forEach(function (it, i) {
+      h += '<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eeebf8;flex-wrap:wrap">' +
+        '<span style="width:28px;color:#5e5a78">' + (i + 1) + '</span>' +
+        '<input data-i="' + i + '" class="loteNome" value="' + esc(it.nome) + '" ' + (running ? 'disabled' : '') + ' style="flex:1 1 200px;min-width:0;padding:8px;border-radius:8px;border:1px solid #d5cfec;font:inherit">' +
+        '<span style="flex:1 1 160px;min-width:0;font-size:12px;color:#5e5a78;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(it.file.name) + '</span>' +
+        '<span style="flex:0 0 150px;font-weight:700;color:' + cor(it.status) + '">' + esc(it.msg) + '</span></div>';
+    });
+    box.innerHTML = h;
+    Array.prototype.forEach.call(box.querySelectorAll('.loteNome'), function (inp) { inp.oninput = function () { items[+inp.getAttribute('data-i')].nome = inp.value; }; });
+    var ok = items.filter(function (x) { return x.status === 'ok'; }).length, er = items.filter(function (x) { return x.status === 'erro'; }).length;
+    $('loteResumo').textContent = items.length ? ('Prontos: ' + ok + ' de ' + items.length + (er ? ' · Falharam: ' + er : '')) : '';
+    $('loteRetry').style.display = (!running && er) ? '' : 'none';
+  }
+  $('loteFiles').onchange = function () {
+    items = Array.prototype.map.call($('loteFiles').files, function (f) { return { file: f, nome: nomeDoArquivo(f.name), status: 'espera', msg: 'Na fila', tent: 0 }; });
+    $('loteIr').disabled = !items.length; render();
+  };
+
+  function runOne(it) {
+    return new Promise(function (resolve) {
+      var ifr = document.createElement('iframe');
+      ifr.style.cssText = 'position:fixed;right:0;bottom:0;width:900px;height:900px;border:0;opacity:0;pointer-events:none';
+      var t0 = Date.now(), finished = false, started = false, timer = null;
+      function end(ok, msg) { if (finished) return; finished = true; clearInterval(timer); setTimeout(function () { try { ifr.remove(); } catch (e) { } }, 1500); resolve({ ok: ok, msg: msg }); }
+      ifr.onerror = function () { end(false, 'Não abriu'); };
+      ifr.src = location.pathname + '?emlote=1';
+      document.body.appendChild(ifr);
+      timer = setInterval(function () {
+        if (finished) return;
+        if (stopFlag) { end(false, 'Parado'); return; }
+        if (Date.now() - t0 > PER_VIDEO_MS) { end(false, 'Demorou demais'); return; }
+        var w, d; try { w = ifr.contentWindow; d = w.document; } catch (e) { return; }
+        if (!d || !d.getElementById) return;
+        if (!started) {
+          var inp = d.getElementById('audioFile'), nm = d.getElementById('userName');
+          if (!inp || !nm || typeof w.runBackendAnalysis !== 'function' || d.readyState !== 'complete') return;
+          started = true;
+          nm.value = it.nome; try { nm.dispatchEvent(new w.Event('input', { bubbles: true })); nm.dispatchEvent(new w.Event('change', { bubbles: true })); } catch (e) { }
+          var lay = d.getElementById('wLayoutPub'); if (lay) lay.value = $('loteLayout').value;
+          try { var dt = new w.DataTransfer(); dt.items.add(it.file); inp.files = dt.files; inp.dispatchEvent(new w.Event('change', { bubbles: true })); } catch (e) { end(false, 'Não consegui abrir o arquivo'); }
+          it.msg = 'Analisando…'; render(); return;
+        }
+        var cs = (d.getElementById('coletaStatus') || {}).textContent || '', bs = (d.getElementById('backendStatus') || {}).textContent || '';
+        if (/Relatório enviado/.test(cs)) { end(true, 'Enviado ao Drive'); return; }
+        if (/^Não consegui enviar/.test(cs)) { end(false, 'Falha no envio'); return; }
+        if (/^Não deu pra completar|^Não consegui acordar/.test(bs)) { end(false, 'Servidor não respondeu'); return; }
+        var m = Math.floor((Date.now() - t0) / 60000); var nm2 = 'Analisando… ' + m + ' min';
+        if (it.msg !== nm2) { it.msg = nm2; render(); }
+      }, 2000);
+    });
+  }
+
+  async function processar() {
+    if (running) return; running = true; stopFlag = false;
+    $('loteIr').disabled = true; $('loteParar').disabled = false; $('loteFiles').disabled = true;
+    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) { }
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i]; if (it.status === 'ok') continue;
+      if (stopFlag) break;
+      it.status = 'rodando'; it.msg = 'Abrindo…'; it.tent++; render();
+      var r = await runOne(it);
+      if (!r.ok && !stopFlag && it.tent < 2) { it.msg = 'Tentando de novo…'; render(); r = await runOne(it); it.tent++; }
+      it.status = r.ok ? 'ok' : 'erro'; it.msg = r.msg; render();
+    }
+    items.forEach(function (x) { if (x.status === 'rodando' || x.status === 'espera') { x.status = x.status === 'rodando' ? 'erro' : 'espera'; if (x.status === 'espera') x.msg = 'Na fila'; } });
+    running = false; $('loteParar').disabled = true; $('loteFiles').disabled = false; $('loteIr').disabled = false; $('loteIr').textContent = 'Continuar';
+    try { if (wake) wake.release(); } catch (e) { } render();
+    var ok = items.filter(function (x) { return x.status === 'ok'; }).length;
+    if (!stopFlag) $('loteResumo').textContent = 'Terminou. ' + ok + ' de ' + items.length + ' relatórios enviados ao Drive.' + (ok < items.length ? ' Os que falharam podem ser tentados de novo no botão acima.' : '');
+  }
+  $('loteIr').onclick = processar;
+  $('loteParar').onclick = function () { stopFlag = true; $('loteParar').disabled = true; };
+  $('loteRetry').onclick = function () { items.forEach(function (x) { if (x.status === 'erro') { x.status = 'espera'; x.msg = 'Na fila'; x.tent = 0; } }); processar(); };
 })();
 </script>
 </body>
