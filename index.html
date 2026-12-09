@@ -595,9 +595,11 @@ section.acc.open .acc-body { max-height:none; overflow:visible; visibility:visib
     <div>
       <h2 style="margin:0 0 4px">Relatório em PDF</h2>
       <p class="section-note" style="margin:0">Baixa o relatório individual com tudo que foi analisado. Nome e contato entram sozinhos. Campos de formato, link do material e parecer final só aparecem no PDF se estiverem preenchidos.</p>
+      <label for="wLayoutPub" style="display:block;margin:10px 0 4px;font-weight:600">Layout do relatório</label>
+      <select id="wLayoutPub" style="max-width:100%;padding:8px;border-radius:8px"><option value="fala">Fala Musicalizada (padrão)</option><option value="iterfm">Instituto Iter (roxo e laranja)</option></select>
       <div id="wAdmin" hidden>
       <label for="wProjeto" style="display:block;margin:10px 0 4px;font-weight:600">Layout do relatório</label>
-      <select id="wProjeto" style="max-width:100%;padding:8px;border-radius:8px"><option value="conass">Fala Musicalizada · CONASS (com logo)</option><option value="fala">Fala Musicalizada (layout original)</option><option value="oratoria">A Arte e a Ciência da Oratória · Turma 15</option><option value="diadema">Do dado à voz · Diadema</option></select>
+      <select id="wProjeto" style="max-width:100%;padding:8px;border-radius:8px"><option value="conass">Fala Musicalizada · CONASS (com logo)</option><option value="iterfm">Fala Musicalizada · Instituto Iter (roxo e laranja)</option><option value="fala">Fala Musicalizada (layout original)</option><option value="oratoria">A Arte e a Ciência da Oratória · Turma 15</option><option value="diadema">Do dado à voz · Diadema</option></select>
       <label for="wLogo" style="display:block;margin:12px 0 4px;font-weight:600">Logo do cliente (opcional)</label>
       <input type="file" id="wLogo" accept="image/*" style="max-width:100%">
       <p class="section-note" id="wLogoSt" style="margin:4px 0 0">No layout CONASS a logo já vem pronta. Para outro cliente, escolha o layout Fala Musicalizada e envie a logo dele aqui. Fica salva neste aparelho até você remover.</p>
@@ -2015,7 +2017,7 @@ function renderLandmarksData(data, checksList) {
 })();
 
 // ---------- Análise automática via backend (transcrição + linguagem corporal) ----------
-var ENSAIO_BACKEND_URL = 'https://ensaio-backend.onrender.com';
+var ENSAIO_BACKEND_URL = 'https://ensaio-backend-mri6.onrender.com';
 
 function fmtBackendTime(s) {
   s = Math.max(0, Math.round(s));
@@ -3147,6 +3149,8 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
       pal: { navy: '2F7A5F', gold: 'C98F4C', goldT: '9A6A2E', tint: 'EAF4EF', beige: 'F8EEDF', ink: '2B2B2B', rule: 'D5E0DA', gray: '6B7780', cardDark: '2F7A5F', bg: '', ok: '2F6B3F', warn: 'A5761F', bad: 'B03A2E' } },
     fala: { kind: 'fala', titulo: 'Relatório Individual', sub: 'Acompanhamento em Comunicação e Oratória', rodape: 'FALA MUSICALIZADA', prefixoArquivo: 'Relatorio_FalaMusicalizada',
       pal: { navy: '0E5E7E', gold: '4FC3F0', goldT: '1B8FB8', tint: 'EAF7FD', beige: 'EAF7FD', ink: '2B2B2B', rule: 'D3DEE4', gray: '6B7780', cardDark: '0E5E7E', bg: '', ok: '2F6B3F', warn: 'A5761F', bad: 'B03A2E' } },
+    iterfm: { kind: 'fala', capaGrad: true, titulo: 'Relatório Individual', sub: 'Acompanhamento em Comunicação e Oratória', rodape: 'FALA MUSICALIZADA  |  Instituto Iter', prefixoArquivo: 'Relatorio_FalaMusicalizada_Iter',
+      pal: { navy: '5B3E9E', gold: 'F9A826', goldT: 'B7791F', tint: 'EEEBF8', beige: 'EEEBF8', ink: '2A2160', rule: 'D5CFEC', gray: '5E5A78', cardDark: '5B3E9E', bg: '', ok: '1F9D6B', warn: 'B7791F', bad: 'C2410C' } },
     oratoria: { kind: 'ora', titulo: 'A Arte e a Ciência da Oratória', turma: 'Turma 15', kicker: 'Relatório individual', professor: 'Com o Prof. Dr. André Mendonça',
       instituto: 'Instituto Iter', local: 'Curso presencial  |  São Paulo (SP)', escola: 'Instituto Iter', area: 'A Arte e a Ciência da Oratória  |  Turma 15',
       rodape: 'Iter  |  A Arte e a Ciência da Oratória  |  Turma 15', prefixoArquivo: 'Iter_A Arte e a Ciência da Oratória_Turma 15',
@@ -3163,6 +3167,8 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
     if (THEMES[q]) return q;
     var el = document.getElementById('wProjeto'), ad = document.getElementById('wAdmin');
     if (el && ad && !ad.hidden && THEMES[el.value]) return el.value;
+    var pub = document.getElementById('wLayoutPub');
+    if (pub && THEMES[pub.value]) return pub.value;
     return 'fala';
   }
   (function () { try { var ad = document.getElementById('wAdmin'); if (ad && new URLSearchParams(location.search).get('admin') === '1') ad.hidden = false; } catch (e) {} })();
@@ -3205,6 +3211,18 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
     arco(594, 460, '#C39B00', 9); arco(769, 285, 'rgba(160,172,214,0.55)', 2.5);
     try { if (logoWImg.complete && logoWImg.naturalWidth) x.drawImage(logoWImg, 910, 85, 255, 163); } catch (e) {}
     return b64u8(c.toDataURL('image/jpeg', 0.9).split(',')[1]);
+  }
+  function coverIterFmJpeg() {
+    var c = document.createElement('canvas'); c.width = 1240; c.height = 1748; var x = c.getContext('2d'), i, j;
+    var g = x.createLinearGradient(0, 0, 1240, 1748); g.addColorStop(0, '#5B3E9E'); g.addColorStop(1, '#4468B8');
+    x.fillStyle = g; x.fillRect(0, 0, 1240, 1748);
+    x.lineCap = 'round'; x.strokeStyle = 'rgba(214,210,240,0.85)'; x.lineWidth = 46;
+    x.beginPath(); x.arc(1240, 0, 300, 0.5 * Math.PI, Math.PI, false); x.stroke();
+    x.strokeStyle = 'rgba(214,210,240,0.7)'; x.lineWidth = 2;
+    x.strokeRect(92, 360, 120, 120);
+    x.fillStyle = 'rgba(214,210,240,0.8)';
+    for (i = 0; i < 8; i++) for (j = 0; j < 3; j++) { x.beginPath(); x.arc(880 + i * 17, 1400 + j * 17, 2.6, 0, 6.2832); x.fill(); }
+    return b64u8(c.toDataURL('image/jpeg', 0.92).split(',')[1]);
   }
   function coverOraJpeg() {
     var c = document.createElement('canvas'); c.width = 1240; c.height = 1748; var x = c.getContext('2d'), i, j;
@@ -3379,11 +3397,22 @@ function pilotSummaryLine(r) { return r.counts.ok + ' verde(s), ' + r.counts.war
     function link(x, top, w, h, url) { P.annots.push({ x: x, y: PH - top - h, w: w, h: h, url: url }); }
 
     // ================= CAPA =================
-    newPage(ITER.kind !== 'fala');
+    newPage(ITER.kind !== 'fala' || !!ITER.capaGrad);
     function textC(str, base, size, col, b, spacing) { var w = tw(str, b, false, size) + (spacing || 0) * str.length; text(str, (PW - w) / 2, base, size, col, b, false, spacing); }
     var cl = window.pilotClientLogo || (ITER.logo ? { bytes: b64u8(ITER.logo.b64), w: ITER.logo.w, h: ITER.logo.h } : null);
     function logoCard(x, top, w, h) { if (!cl) return; rect(x, top, w, h, 'FFFFFF'); var sc = Math.min((w - 12) / cl.w, (h - 12) / cl.h), iw = cl.w * sc, ih = cl.h * sc; drawImg(addImg(cl.bytes, cl.w, cl.h), x + (w - iw) / 2, top + (h - ih) / 2, iw, ih); }
-    if (ITER.kind === 'fala') {
+    if (ITER.kind === 'fala' && ITER.capaGrad) {
+      drawImg(addImg(coverIterFmJpeg(), 1240, 1748), 0, 0, PW, PH);
+      text('FALA MUSICALIZADA', ML, 300, 11, PC.gold, true, false, 1.2);
+      text('Relatório', ML, 352, 38, 'FFFFFF', true); text('Individual', ML, 396, 38, 'FFFFFF', true);
+      text(sane(ITER.sub), ML, 430, 13, 'E4E1F6');
+      var nmI = sane(nome || ''), nwI = Math.min(CW, Math.max(190, tw(nmI, true, false, 14) + 34));
+      rect(ML, 468, nwI, 46, PC.gold); text('ALUNO(A)', ML + 16, 486, 7.5, PC.navy, true, false, 1); text(nmI, ML + 16, 504, 14, '2A2160', true);
+      text('PERÍODO', ML, 548, 8.5, 'E4E1F6', true, false, 1); text(sane(periodo), ML, 566, 14, 'FFFFFF', true);
+      text('Fabrício Lázaro', ML, 770, 12, 'FFFFFF', true); text('Fonoaudiólogo e professor de oratória', ML, 785, 9, 'E4E1F6');
+      text('iter', PW - MR - tw('iter', true, false, 26), 782, 26, 'FFFFFF', true); text('Instituto Iter', PW - MR - tw('Instituto Iter', false, false, 7), 794, 7, 'FFFFFF');
+      newPage(); y = MT;
+    } else if (ITER.kind === 'fala') {
       rect(0, 0, PW, 226, PC.navy);
       text('FALA ', ML, 74, 12, 'FFFFFF'); text('MUSICALIZADA', ML + tw('FALA ', false, false, 12), 74, 12, PC.gold, true);
       text('Relatório Individual', ML, 124, 30, 'FFFFFF', true);
