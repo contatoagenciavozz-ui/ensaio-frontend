@@ -2362,8 +2362,8 @@ function generateParecer(d) {
     if (d.olhar.expressao_facial && d.olhar.expressao_facial.classificacao) items.push({ tone: 'neutral', text: 'Expressão predominante: ' + d.olhar.expressao_facial.classificacao + ' — confira se combina com o tom do conteúdo (expressão incoerente com a mensagem tende a soar artificial).' });
     if (d.olhar.piscadas_por_minuto_estimado && d.olhar.piscadas_por_minuto_estimado.valor !== null) items.push({ tone: 'neutral', text: '~' + d.olhar.piscadas_por_minuto_estimado.valor + ' piscadas/min estimadas (baixa confiança, provável subcontagem).' });
     if (d.olhar.mao_perto_do_rosto && d.olhar.mao_perto_do_rosto.total_episodios) items.push({ tone: 'atencao', text: d.olhar.mao_perto_do_rosto.total_episodios + ' episódio(s) de possível mão cobrindo o rosto. Mão no rosto costuma criar ruído visual e tirar o foco da mensagem — confira o vídeo.' });
-    if (d.olhar.mao_esquerda_possivel_bolso || d.olhar.mao_direita_possivel_bolso) items.push({ tone: 'atencao', text: 'Possível mão parada e perto do bolso detectada em algum momento — mãos escondidas por período prolongado costumam ser lidas como desinteresse ou desconforto. Confira o vídeo (pode ser só braço relaxado).' });
-    if (d.olhar.formato_de_mao_incomum && d.olhar.formato_de_mao_incomum.total_episodios) items.push({ tone: 'neutral', text: d.olhar.formato_de_mao_incomum.total_episodios + ' episódio(s) de formato de mão fora do padrão comum — revisão manual, não é classificação.' });
+    if (!PILOT_GESTOS_DESLIGADOS && (d.olhar.mao_esquerda_possivel_bolso || d.olhar.mao_direita_possivel_bolso)) items.push({ tone: 'atencao', text: 'Possível mão parada e perto do bolso detectada em algum momento — mãos escondidas por período prolongado costumam ser lidas como desinteresse ou desconforto. Confira o vídeo (pode ser só braço relaxado).' });
+    if (!PILOT_GESTOS_DESLIGADOS && d.olhar.formato_de_mao_incomum && d.olhar.formato_de_mao_incomum.total_episodios) items.push({ tone: 'neutral', text: d.olhar.formato_de_mao_incomum.total_episodios + ' episódio(s) de formato de mão fora do padrão comum — revisão manual, não é classificação.' });
     if (items.length) groups.push({ title: 'Olhar, rosto e postura (servidor)', items: items });
   }
 
@@ -2417,7 +2417,10 @@ function pilotFmtT(t) { t = Math.max(0, Math.round(t)); var m = Math.floor(t / 6
 window.pilotGestosOverride = window.pilotGestosOverride || {};
 var PILOT_GESTO_ROTULOS = { bolsos: 'Possível mão nos bolsos', tras: 'Possível mãos para trás', contido: 'Possível gesto muito contido', triangulo: 'Possível mão em triângulo', cintura: 'Possível mão na cintura' };
 function pilotGestoKey(g) { return g.chave + '@' + Math.round(g.eps[0].inicio_s); }
+// Interruptor: true = não mostra gestos detectados (imagens, avisos e semáforo de gesto obsceno). Para religar, troque por false.
+var PILOT_GESTOS_DESLIGADOS = true;
 function pilotGestosListaBruta(o) {
+  if (PILOT_GESTOS_DESLIGADOS) return [];
   var g = o && o.gestos_especificos && o.gestos_especificos.gestos; if (!g) return [];
   // piscada de um olho só fica de fora: deu falso alarme em todos os testes
   var ORDEM = ['dedo_do_meio', 'piramide', 'ok', 'indicador_levantado', 'apontando', 'mao_na_cintura'], out = [];
